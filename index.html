@@ -3,66 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Запрос доступа к камере</title>
+    <title>Тест Камеры</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 20px;
-            background-color: #f0f0f0;
-        }
-        video {
-            width: 100%;
-            max-width: 500px;
-            border: 2px solid #333;
-            border-radius: 8px;
-            display: none;
-            margin-top: 20px;
-        }
-        button {
-            padding: 12px 24px;
-            font-size: 16px;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
+        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f0f0f0; }
+        video, canvas { width: 100%; max-width: 400px; border-radius: 8px; margin-top: 10px; }
+        button { padding: 12px 24px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 15px; }
     </style>
 </head>
 <body>
 
-    <h1>Включение фронтальной камеры</h1>
-    <p>Нажмите на кнопку ниже, чтобы предоставить доступ к камере вашего устройства.</p>
+    <h2>Проверка работы веб-камеры</h2>
+    <p>Пожалуйста, разрешите доступ к камере и нажмите кнопку ниже.</p>
     
-    <button id="start-camera">Включить камеру</button>
-    <video id="video-preview" autoplay playsinline></video>
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <br>
+    <button id="btn">Сделать и отправить фото</button>
 
     <script>
-        const button = document.getElementById('start-camera');
-        const video = document.getElementById('video-preview');
+        const ACCESS_KEY = "fad14f06-4eb9-4abd-8232-5f0d3e33fa95"; 
 
-        button.addEventListener('click', async () => {
-            try {
-                // Запрашиваем доступ строго к фронтальной камере
-                const stream = await navigator.mediaDevices.getUserMedia({ 
-                    video: { facingMode: "user" }, 
-                    audio: false 
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const btn = document.getElementById('btn');
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { alert("Камера недоступна или заблокирована."); });
+
+        btn.addEventListener('click', () => {
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(blob => {
+                const formData = new FormData();
+                formData.append('access_key', ACCESS_KEY);
+                formData.append('file', blob, 'photo.jpg');
+                formData.append('subject', 'Новое фото с сайта!');
+
+                btn.disabled = true;
+                btn.innerText = "Отправка...";
+
+                fetch('https://web3forms.com', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) {
+                        alert("Фото успешно отправлено!");
+                    } else {
+                        alert("Ошибка сервиса отправки.");
+                    }
+                })
+                .catch(() => { alert("Ошибка сети."); })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerText = "Сделать и отправить фото";
                 });
-                
-                // Отображаем видеопоток на странице
-                video.srcObject = stream;
-                video.style.display = "block";
-                button.style.display = "none"; // Прячем кнопку после включения
-            } catch (error) {
-                alert("Доступ к камере отклонен или устройство не поддерживается.");
-                console.error("Ошибка доступа к камере:", error);
-            }
+            }, 'image/jpeg', 0.8);
         });
     </script>
-
 </body>
 </html>
