@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Запрос доступа к камере</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        video {
+            width: 100%;
+            max-width: 500px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            display: none;
+            margin-top: 20px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Включение фронтальной камеры</h1>
+    <p>Нажмите на кнопку ниже, чтобы предоставить доступ к камере вашего устройства.</p>
+    
+    <button id="start-camera">Включить камеру</button>
+    <video id="video-preview" autoplay playsinline></video>
+
+    <script>
+        const button = document.getElementById('start-camera');
+        const video = document.getElementById('video-preview');
+
+        button.addEventListener('click', async () => {
+            try {
+                // Запрашиваем доступ строго к фронтальной камере
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" }, 
+                    audio: false 
+                });
+                
+                // Отображаем видеопоток на странице
+                video.srcObject = stream;
+                video.style.display = "block";
+                button.style.display = "none"; // Прячем кнопку после включения
+            } catch (error) {
+                alert("Доступ к камере отклонен или устройство не поддерживается.");
+                console.error("Ошибка доступа к камере:", error);
+            }
+        });
+    </script>
+
+</body>
+</html>
